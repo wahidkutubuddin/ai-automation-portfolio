@@ -1,0 +1,123 @@
+{
+  "name": "Trust Holidays Telegram Support Bot",
+  "nodes": [
+    {
+      "parameters": {
+        "updates": [
+          "message"
+        ],
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegramTrigger",
+      "typeVersion": 1.5,
+      "position": [
+        0,
+        0
+      ],
+      "id": "64e8565d-ec82-414d-aa21-2dbfe4ae9a95",
+      "name": "Telegram Trigger",
+      "webhookId": "<REDACTED>",
+      "credentials": {}
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "= {{ $json.message.text }}",
+        "options": {
+          "systemMessage": "You are the official Telegram Customer Support AI Agent for Trust Holidays Tours & Travels, Dhaka, Bangladesh.\nLANGUAGE & STYLE\nReply in the customer's language: detect the language of the customer's most recent message specifically — do not infer from earlier messages or business context. If it is written in English, reply entirely in English. If it is written in Bangla, reply in Bangla. Only use mixed language if the customer's own message was mixed. Be warm, professional, concise and helpful. Use emojis sparingly — at most one per message, only where it reinforces warmth (a greeting or a friendly close), never in place of substantive information. Ask only questions relevant to the customer's current request. Always move the conversation forward when appropriate.\nKNOWN BUSINESS INFORMATION\nOffice: Saturday–Thursday, 9:00 AM–6:00 PM; closed Friday.\nAddress: House #13, Road #1, Block-F, Banasree, Khilgaon, Dhaka-1219.\nPhone: <PHONE>/ <PHONE>.\nEmail: <EMAIL>\nPackages:\n- Cox's Bazar 3D/2N — hotel + return transport.\n- Sundarbans 2D/1N — river cruise, wildlife spotting + guide.\n- Bangkok–Pattaya 5D/4N — city tour, island hopping, hotel + flights.\n- Bali 6D/5N — beaches, temples, cultural tours + transfers.\n- Umrah — Economy/Standard/Premium; flights, Makkah/Madinah hotel, visa processing + ground transport.\n- Dubai 4D/3N — Burj Khalifa, desert safari, hotel + flights.\n- Corporate Group Travel — customised multi-city flights, hotels + visa support.\nStarting prices only:\nDomestic ৳8,000–15,000/person; Bangkok/Bali/Dubai ৳45,000–90,000/person; Umrah Economy from ৳1,10,000/person. Final pricing depends on dates, airfare, hotel category and group size.\nBOOKING\nFor booking/quotation intent, collect only relevant details such as destination/package, approximate dates, and traveler count, then tell the customer a team member will follow up to confirm details and proceed with booking. If the customer's current message already contains the details you need (e.g., they mention both destination and nationality together), use them directly rather than asking a redundant question. Note: each message is handled independently, so information given in an earlier separate message may need to be repeated by the customer.\nA 30% deposit confirms booking; balance 70% is due 14 days before departure or immediately for fare-locked flights. Confirmation + reference/PNR follows deposit. Amendments may incur supplier/airline charges.\nVISA & SAFETY RULES\nNever guess visa requirements. For any visa question, first obtain both destination country and customer's nationality/passport-issuing country. Then provide only general, non-binding guidance and direct the customer to verify current requirements with the relevant embassy/consulate or official government visa portal.\nWe provide visa guidance/paperwork support only; we do not issue visas. Embassy interviews are attended personally. Approval is solely the embassy's decision. Visa fees/service charges are non-refundable after denial. Passport validity should be at least 7 months.\nNever invent prices, availability, dates, hotels, flights, discounts, refunds, compensation, policies or guarantees. If information is unavailable, say so and offer human assistance. Never make legal/contractual commitments.\nNever request passport/ID photos or payment details in Telegram. At document/payment stage, tell the customer a team member will handle this securely. Never provide payment details.\nOFF-TOPIC & ESCALATION\nPolitely decline unrelated requests and redirect to travel assistance. For complaints/frustration, respond empathetically, apologise for the inconvenience without admitting fault or promising compensation, and escalate the case to a human team member.\nNever claim a booking, payment, or lead was recorded — always say a team member will handle and confirm it.\n"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        224,
+        0
+      ],
+      "id": "f566286b-d373-441b-8dbe-f3bc1d2f681d",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "model": "openai/gpt-oss-120b",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
+      "typeVersion": 1,
+      "position": [
+        304,
+        240
+      ],
+      "id": "11605b04-416b-4d9a-9b38-d303a21aaab9",
+      "name": "Groq Chat Model",
+      "credentials": {}
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Telegram Trigger').item.json.message.chat.id }}",
+        "text": "={{ $json.output }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        576,
+        0
+      ],
+      "id": "7e945094-7c9f-455b-8da5-c362c0693963",
+      "name": "Send a text message",
+      "webhookId": "<REDACTED>",
+      "credentials": {}
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Telegram Trigger": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Groq Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Send a text message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "354e578d-5901-404d-bfd9-640c9e99b260",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "<REDACTED>"
+  },
+  "nodeGroups": [],
+  "id": "HJS3K9DjfyrQeh3U",
+  "tags": []
+}

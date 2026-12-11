@@ -1,0 +1,129 @@
+{
+  "name": "Unsplash Image Agent",
+  "nodes": [
+    {
+      "parameters": {
+        "path": "unsplash-image-search-app",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "c8d75625-f804-42d0-af42-1dc48b5f70bb",
+      "name": "Webhook",
+      "webhookId": "<REDACTED>"
+    },
+    {
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "={\n  \"images\": {{ JSON.stringify(\n    $json.results\n      .filter((r, index, all) =>\n        all.findIndex(item =>\n          item.urls.full.split(\"?\")[0] === r.urls.full.split(\"?\")[0]\n        ) === index\n      )\n      .slice(0, 3)\n      .map(r => ({\n        displayUrl: r.urls.regular,\n        fullUrl: r.urls.full,\n        description: r.alt_description || r.description || \"Unsplash image\",\n        photographer: r.user.name,\n        photographerUrl: r.user.links.html,\n        photoUrl: r.links.html\n      }))\n  ) }}\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        448,
+        0
+      ],
+      "id": "d1daacea-b635-43b6-a999-5e52071be590",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        672,
+        0
+      ],
+      "id": "9efd4de0-91c4-4f81-b82e-c8a833d75436",
+      "name": "Respond to Webhook"
+    },
+    {
+      "parameters": {
+        "url": "https://api.unsplash.com/search/photos",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "query",
+              "value": "= {{ $json. query.q }}"
+            },
+            {
+              "name": "per_page",
+              "value": "10"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        224,
+        0
+      ],
+      "id": "538c9a5c-caf6-4553-8077-4a69003288a6",
+      "name": "Unsplash HTTP Request",
+      "credentials": {}
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Unsplash HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Unsplash HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "4d28e9d8-3229-4db7-b079-c21de570815f",
+  "meta": {
+    "instanceId": "<REDACTED>"
+  },
+  "nodeGroups": [],
+  "id": "uqeQD8deuXbGrdyP",
+  "tags": []
+}
