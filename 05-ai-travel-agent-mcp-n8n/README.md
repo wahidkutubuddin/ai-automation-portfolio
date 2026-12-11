@@ -58,7 +58,11 @@ All exports are sanitized: instance IDs, webhook IDs, and credential values are 
 
 ## Evidence
 
-- Search Travel Places execution screenshot (`05-Travel-Places-Search-Success.png`) and memory-applied Telegram screenshot (`07-Bonus-Memory-Applied.png`), both on Google Drive. To be added here after review.
+- `screenshots/01-travel-places-search-success.png`: Tool – Search Travel Places, successful execution.
+- `screenshots/02-bonus-memory-applied.png`: Telegram bot applying stored preferences (budget, transport, dietary) in a later answer.
+- `bonus/screenshots/01-web-app-workflow.png`: the bonus web app workflow in n8n.
+
+Redacted: browser URL bars (ngrok host and workflow IDs), and the Telegram contact list.
 
 ## Setup
 
