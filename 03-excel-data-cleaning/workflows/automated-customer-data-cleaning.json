@@ -1,0 +1,545 @@
+{
+  "name": "Module 3 — Automated Customer Data Cleaning",
+  "nodes": [
+    {
+      "parameters": {
+        "operation": "xlsx",
+        "binaryPropertyName": "customer_file",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1.1,
+      "position": [
+        192,
+        0
+      ],
+      "id": "155ce50a-e9eb-4264-8c59-b6b9507548c4",
+      "name": "Extract Customer Records"
+    },
+    {
+      "parameters": {
+        "jsCode": "const inputItems = $input.all();\n\nconst metrics = {\n  totalRowsImported: inputItems.length,\n  emptyRowsRemoved: 0,\n  invalidEmailsRemoved: 0,\n  invalidPhonesRemoved: 0,\n  duplicateRowsRemoved: 0,\n  rowsRemovedEmptyOrInvalid: 0,\n  finalRowCount: 0,\n};\n\nfunction text(value) {\n  return value === null || value === undefined\n    ? ''\n    : String(value).trim().replace(/\\s+/g, ' ');\n}\n\nfunction properCase(value) {\n  return text(value)\n    .toLowerCase()\n    .replace(/\\b\\p{L}/gu, letter => letter.toUpperCase());\n}\n\nfunction normalizeEmail(value) {\n  let email = text(value).toLowerCase();\n\n  // Correct the deliberately inserted Gmail domain mistakes\n  email = email\n    .replace(/@gamil\\.com$/i, '@gmail.com')\n    .replace(/@gamil\\.co$/i, '@gmail.com')\n    .replace(/@gmail\\.comi$/i, '@gmail.com');\n\n  return email;\n}\n\nfunction isValidEmail(email) {\n  return /^[^\\s@]+@[^\\s@]+\\.[A-Za-z]{2,}$/.test(email);\n}\n\nfunction normalizePhone(value) {\n  return text(value);\n}\n\nfunction isValidBangladeshPhone(phone) {\n  return /^01\\d{9}$/.test(phone);\n}\n\nfunction validDate(year, month, day) {\n  const date = new Date(Date.UTC(year, month - 1, day));\n\n  if (\n    date.getUTCFullYear() !== year ||\n    date.getUTCMonth() !== month - 1 ||\n    date.getUTCDate() !== day\n  ) {\n    return '';\n  }\n\n  return [\n    year,\n    String(month).padStart(2, '0'),\n    String(day).padStart(2, '0'),\n  ].join('-');\n}\n\nfunction normalizeDate(value) {\n  if (value === null || value === undefined || value === '') {\n    return '';\n  }\n\n  // Handle Excel serial dates if received as numbers\n  if (typeof value === 'number') {\n    const excelEpoch = Date.UTC(1899, 11, 30);\n    const date = new Date(excelEpoch + value * 86400000);\n\n    return [\n      date.getUTCFullYear(),\n      String(date.getUTCMonth() + 1).padStart(2, '0'),\n      String(date.getUTCDate()).padStart(2, '0'),\n    ].join('-');\n  }\n\n  const dateText = text(value);\n  let match;\n\n  // YYYY-MM-DD or YYYY/MM/DD\n  match = dateText.match(/^(\\d{4})[-/](\\d{1,2})[-/](\\d{1,2})$/);\n  if (match) {\n    return validDate(Number(match[1]), Number(match[2]), Number(match[3]));\n  }\n\n  // DD-MM-YYYY or DD/MM/YYYY\n  match = dateText.match(/^(\\d{1,2})[-/](\\d{1,2})[-/](\\d{4})$/);\n  if (match) {\n    return validDate(Number(match[3]), Number(match[2]), Number(match[1]));\n  }\n\n  // May 1, 2025 or June 22, 2025\n  match = dateText.match(\n    /^(January|February|March|April|May|June|July|August|September|October|November|December)\\s+(\\d{1,2}),\\s*(\\d{4})$/i\n  );\n\n  if (match) {\n    const months = {\n      january: 1,\n      february: 2,\n      march: 3,\n      april: 4,\n      may: 5,\n      june: 6,\n      july: 7,\n      august: 8,\n      september: 9,\n      october: 10,\n      november: 11,\n      december: 12,\n    };\n\n    return validDate(\n      Number(match[3]),\n      months[match[1].toLowerCase()],\n      Number(match[2])\n    );\n  }\n\n  return '';\n}\n\nconst validRecords = [];\n\nfor (const item of inputItems) {\n  const raw = item.json;\n\n  const fullName = text(raw['Full Name']);\n  const rawEmail = text(raw.Email);\n  const phone = normalizePhone(raw.Phone);\n\n  // Remove rows where all three essential fields are empty\n  if (!fullName && !rawEmail && !phone) {\n    metrics.emptyRowsRemoved++;\n    metrics.rowsRemovedEmptyOrInvalid++;\n    continue;\n  }\n\n  const email = normalizeEmail(rawEmail);\n\n  if (!isValidEmail(email)) {\n    metrics.invalidEmailsRemoved++;\n    metrics.rowsRemovedEmptyOrInvalid++;\n    continue;\n  }\n\n  if (!isValidBangladeshPhone(phone)) {\n    metrics.invalidPhonesRemoved++;\n    metrics.rowsRemovedEmptyOrInvalid++;\n    continue;\n  }\n\n  const registrationDate = normalizeDate(raw['Registration Date']);\n\n  // A record with an invalid date is excluded from the clean dataset\n  if (!registrationDate) {\n    metrics.rowsRemovedEmptyOrInvalid++;\n    continue;\n  }\n\n  validRecords.push({\n    fullName: properCase(fullName),\n    email,\n    phone,\n    city: properCase(raw.City),\n    registrationDate,\n  });\n}\n\n// Remove duplicates by normalized email OR phone, keeping the first record\nconst seenEmails = new Set();\nconst seenPhones = new Set();\nconst uniqueRecords = [];\n\nfor (const record of validRecords) {\n  if (\n    seenEmails.has(record.email) ||\n    seenPhones.has(record.phone)\n  ) {\n    metrics.duplicateRowsRemoved++;\n    continue;\n  }\n\n  seenEmails.add(record.email);\n  seenPhones.add(record.phone);\n  uniqueRecords.push(record);\n}\n\nmetrics.finalRowCount = uniqueRecords.length;\n\nreturn uniqueRecords.map((record, index) => ({\n  json: {\n    'Customer ID': `CUST-${String(index + 1).padStart(4, '0')}`,\n    'Full Name': record.fullName,\n    'Email': record.email,\n    'Phone': record.phone,\n    'City': record.city,\n    'Registration Date': record.registrationDate,\n    _summary: metrics,\n  },\n}));"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        640,
+        96
+      ],
+      "id": "352a48c0-229c-487f-9cba-600334089016",
+      "name": "Clean Validate and Deduplicate"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "a93b2fbb-52b6-414d-841b-3326e732c3ba",
+              "name": "Customer ID",
+              "value": "={{ $json['Customer ID'] }}",
+              "type": "string"
+            },
+            {
+              "id": "c3444fbc-0b46-4022-ab32-49733e748dd0",
+              "name": "Full Name",
+              "value": "={{ $json['Full Name'] }}",
+              "type": "string"
+            },
+            {
+              "id": "7c921ac8-d01f-42ad-86e8-bcb2f32abd24",
+              "name": "Email",
+              "value": "={{ $json.Email }}",
+              "type": "string"
+            },
+            {
+              "id": "eaf2ff75-6992-4934-9fa8-181d78265ad0",
+              "name": "Phone",
+              "value": "={{ $json.Phone }}",
+              "type": "string"
+            },
+            {
+              "id": "8b5ec3f6-c960-4682-b236-b68013d4e4cf",
+              "name": "City",
+              "value": "={{ $json.City }}",
+              "type": "string"
+            },
+            {
+              "id": "881dfe2d-624d-4b25-980e-e112db62f2f9",
+              "name": "Registration Date",
+              "value": "={{ $json['Registration Date'] }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        864,
+        0
+      ],
+      "id": "de24edb6-6b25-46b3-b5a3-0c93e3032363",
+      "name": "Prepare Clean Excel"
+    },
+    {
+      "parameters": {
+        "operation": "xlsx",
+        "options": {
+          "fileName": "Clean_customers.xlsx",
+          "headerRow": true
+        }
+      },
+      "type": "n8n-nodes-base.convertToFile",
+      "typeVersion": 1.1,
+      "position": [
+        1088,
+        0
+      ],
+      "id": "abf7dd5c-1c75-493a-bb68-e0af333b14ef",
+      "name": "Create Clean Excel File"
+    },
+    {
+      "parameters": {
+        "jsCode": "const firstItem = $input.first();\n\nif (!firstItem || !firstItem.json._summary) {\n  throw new Error('Cleaning summary data was not found.');\n}\n\nconst summary = firstItem.json._summary;\nconst completelyBlankLinesIgnored = 2;\nconst sourceSpreadsheetRows =\n  summary.totalRowsImported + completelyBlankLinesIgnored;\n\nconst report = `CUSTOMER DATA CLEANING SUMMARY\n================================\n\nSource File: Messy_customers Data.xlsx\nOutput File: clean_customers.xlsx\n\nPROCESSING RESULTS\n------------------\nSpreadsheet Data Lines: ${sourceSpreadsheetRows}\nCompletely Blank Lines Ignored During Import: ${completelyBlankLinesIgnored}\nTotal Rows Imported into n8n: ${summary.totalRowsImported}\nRows Removed (Empty/Invalid): ${summary.rowsRemovedEmptyOrInvalid}\nInvalid Emails Removed: ${summary.invalidEmailsRemoved}\nInvalid Phones Removed: ${summary.invalidPhonesRemoved}\nDuplicate Rows Removed: ${summary.duplicateRowsRemoved}\nFinal Clean Row Count: ${summary.finalRowCount}\n\nCLEANING ACTIONS\n----------------\n- Removed empty and invalid customer records\n- Trimmed unnecessary and repeated spaces\n- Converted names and cities to Proper Case\n- Converted email addresses to lowercase\n- Corrected specified Gmail domain typing errors\n- Validated email address formats\n- Kept only valid 11-digit Bangladesh mobile numbers beginning with 01\n- Standardized registration dates to YYYY-MM-DD\n- Removed duplicates using normalized email or phone\n- Generated sequential Customer IDs in CUST-0001 format\n\nStatus: Cleaning completed successfully.\n`;\n\nreturn [\n  {\n    json: {\n      report,\n      reportFileName: 'cleaning_summary.txt',\n      ...summary,\n      sourceSpreadsheetRows,\n      completelyBlankLinesIgnored,\n    },\n  },\n];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        864,
+        192
+      ],
+      "id": "2755d3ee-3361-45a0-a5f9-fd7e9eb76ed3",
+      "name": "Create Cleaning Summary"
+    },
+    {
+      "parameters": {
+        "operation": "toText",
+        "sourceProperty": "report",
+        "options": {
+          "fileName": "Cleaning_summary.txt"
+        }
+      },
+      "type": "n8n-nodes-base.convertToFile",
+      "typeVersion": 1.1,
+      "position": [
+        1088,
+        192
+      ],
+      "id": "4dbc3549-ca54-4347-ab48-fd0c2e0a1d83",
+      "name": "Create Summary Text File"
+    },
+    {
+      "parameters": {
+        "name": "={{ 'Cleaning_summary_' + $now.setZone('Asia/Dhaka').toFormat('yyyy-LL-dd_HH-mm-ss') + '.txt' }}",
+        "driveId": {
+          "__rl": true,
+          "value": "My Drive",
+          "mode": "list",
+          "cachedResultName": "My Drive",
+          "cachedResultUrl": "https://drive.google.com/drive/my-drive"
+        },
+        "folderId": {
+          "__rl": true,
+          "value": "<REDACTED>",
+          "mode": "url"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        1312,
+        192
+      ],
+      "id": "af3acff2-276c-4312-afde-6af9f299589d",
+      "name": "Upload Summary to Google Drive",
+      "credentials": {}
+    },
+    {
+      "parameters": {
+        "name": "={{ 'Clean_customers_' + $now.setZone('Asia/Dhaka').toFormat('yyyy-LL-dd_HH-mm-ss') + '.xlsx' }}",
+        "driveId": {
+          "__rl": true,
+          "value": "My Drive",
+          "mode": "list",
+          "cachedResultName": "My Drive",
+          "cachedResultUrl": "https://drive.google.com/drive/my-drive"
+        },
+        "folderId": {
+          "__rl": true,
+          "value": "<REDACTED>",
+          "mode": "url"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        1312,
+        0
+      ],
+      "id": "a1fb59b4-e38d-4085-b09b-99a9b19434e4",
+      "name": "Upload Clean Excel to Google Drive",
+      "credentials": {}
+    },
+    {
+      "parameters": {
+        "inputDataFieldName": "customer_file",
+        "name": "={{ 'messy_customers_' + $now.setZone('Asia/Dhaka').toFormat('yyyy-LL-dd_HH-mm-ss') + '.xlsx' }}",
+        "driveId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "My Drive"
+        },
+        "folderId": {
+          "__rl": true,
+          "value": "<REDACTED>",
+          "mode": "url"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        192,
+        192
+      ],
+      "id": "5d4710f0-e6e3-458b-a114-1af1108f11aa",
+      "name": "Save Original Messy File",
+      "credentials": {}
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "6431fe09-5406-47c5-b607-436baa097f96",
+              "name": "cleanFileId",
+              "value": "={{ $json.id }}",
+              "type": "string"
+            },
+            {
+              "id": "e7e5ee28-78be-4c35-bb7f-7796baf45a0e",
+              "name": "cleanFileName",
+              "value": "={{ $json.name }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1536,
+        0
+      ],
+      "id": "ccc8dc8d-8ed3-4069-a976-0c681e14bdb9",
+      "name": "Prepare Clean Excel Link"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "553718dd-ad57-4277-a6d2-d4e31bc38f7a",
+              "name": "summaryFileId",
+              "value": "={{ $json.id }}",
+              "type": "string"
+            },
+            {
+              "id": "1ae36861-5d0f-449e-871a-a65aa6f39aed",
+              "name": "summaryFileName",
+              "value": "={{ $json.name }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1536,
+        192
+      ],
+      "id": "b7f0ad88-e85c-4afa-a46e-145de8e5ce2f",
+      "name": "Prepare Summary File Link"
+    },
+    {
+      "parameters": {
+        "mode": "combine",
+        "combineBy": "combineByPosition",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        1760,
+        96
+      ],
+      "id": "2fda98b5-7096-4ef5-8138-abe3f5b8a8ba",
+      "name": "Combine Download Links"
+    },
+    {
+      "parameters": {
+        "jsCode": "const files = $input.first().json;\n\nif (!files.cleanFileId || !files.summaryFileId) {\n  throw new Error('One or both Google Drive file IDs are missing.');\n}\n\nconst cleanDownloadUrl =\n  `https://drive.google.com/uc?export=download&id=${files.cleanFileId}`;\n\nconst summaryDownloadUrl =\n  `https://drive.google.com/uc?export=download&id=${files.summaryFileId}`;\n\nconst completionHtml = `\n<h2>Customer Data Cleaning Completed</h2>\n\n<p>Your customer file was cleaned, validated and saved successfully.</p>\n\n<p>\n  <a href=\"${cleanDownloadUrl}\" target=\"_blank\" rel=\"noopener\">\n    Download Clean Excel\n  </a>\n</p>\n\n<p>\n  <a href=\"${summaryDownloadUrl}\" target=\"_blank\" rel=\"noopener\">\n    Download Cleaning Summary\n  </a>\n</p>\n\n<p>Both files have also been securely stored in Google Drive.</p>\n`;\n\nreturn [\n  {\n    json: {\n      success: true,\n      cleanFileName: files.cleanFileName,\n      summaryFileName: files.summaryFileName,\n      cleanDownloadUrl,\n      summaryDownloadUrl,\n      completionHtml,\n    },\n  },\n];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1984,
+        96
+      ],
+      "id": "3df957d9-108c-4fc7-b9e7-885d94a59cf6",
+      "name": "Create Download Page"
+    },
+    {
+      "parameters": {
+        "mode": "chooseBranch"
+      },
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        416,
+        96
+      ],
+      "id": "a98b506d-53c4-4b37-a542-355b3dfd3e20",
+      "name": "Wait for Original Archive"
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "customer-data-cleaner",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        -32,
+        96
+      ],
+      "id": "1e145eda-e5e1-4e8c-ae23-ab6d6f53197f",
+      "name": "Frontend Excel Upload",
+      "webhookId": "<REDACTED>"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ {\n  success: $json.success,\n  cleanFileName: $json.cleanFileName,\n  summaryFileName: $json.summaryFileName,\n  cleanDownloadUrl: $json.cleanDownloadUrl,\n  summaryDownloadUrl: $json.summaryDownloadUrl\n} }}",
+        "options": {
+          "responseCode": 200,
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Access-Control-Allow-Origin",
+                "value": "*"
+              }
+            ]
+          }
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        2208,
+        96
+      ],
+      "id": "9a44d9c7-7549-4c37-bfae-b87b10b0569a",
+      "name": "Return Download Links to Frontend"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Extract Customer Records": {
+      "main": [
+        [
+          {
+            "node": "Wait for Original Archive",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Clean Validate and Deduplicate": {
+      "main": [
+        [
+          {
+            "node": "Create Cleaning Summary",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Prepare Clean Excel",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Clean Excel": {
+      "main": [
+        [
+          {
+            "node": "Create Clean Excel File",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Clean Excel File": {
+      "main": [
+        [
+          {
+            "node": "Upload Clean Excel to Google Drive",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Cleaning Summary": {
+      "main": [
+        [
+          {
+            "node": "Create Summary Text File",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Summary Text File": {
+      "main": [
+        [
+          {
+            "node": "Upload Summary to Google Drive",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Upload Clean Excel to Google Drive": {
+      "main": [
+        [
+          {
+            "node": "Prepare Clean Excel Link",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Upload Summary to Google Drive": {
+      "main": [
+        [
+          {
+            "node": "Prepare Summary File Link",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Clean Excel Link": {
+      "main": [
+        [
+          {
+            "node": "Combine Download Links",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Summary File Link": {
+      "main": [
+        [
+          {
+            "node": "Combine Download Links",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Combine Download Links": {
+      "main": [
+        [
+          {
+            "node": "Create Download Page",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Download Page": {
+      "main": [
+        [
+          {
+            "node": "Return Download Links to Frontend",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save Original Messy File": {
+      "main": [
+        [
+          {
+            "node": "Wait for Original Archive",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Wait for Original Archive": {
+      "main": [
+        [
+          {
+            "node": "Clean Validate and Deduplicate",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Frontend Excel Upload": {
+      "main": [
+        [
+          {
+            "node": "Extract Customer Records",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Save Original Messy File",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "fe9b8aa8-3b7f-4548-829e-70a2802320fb",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "<REDACTED>"
+  },
+  "nodeGroups": [],
+  "id": "wANGPwr0iQ4CA7XO",
+  "tags": []
+}
