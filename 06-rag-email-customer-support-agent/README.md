@@ -31,4 +31,6 @@ An email support agent for a travel company. It reads incoming Gmail messages, d
 
 ## Evidence
 
-- Workflow screenshot and test results: to be added after review.
+- `screenshots/01-n8n-workflow.png`: the full RAG email support workflow in n8n (29 nodes).
+
+Redacted: browser URL bar (n8n host and workflow ID).

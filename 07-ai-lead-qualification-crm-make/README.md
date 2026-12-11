@@ -33,5 +33,14 @@ The error route depends on Google Sheets and Gmail working. Failed AI analysis i
 
 ## Evidence
 
-- Make.com scenario and sheet screenshots: to be added after review.
-- Scenario blueprint export: to be added.
+- `screenshots/01-ai-agent-response.png`: the AI agent's structured response for a lead.
+- `screenshots/02-form-responses.png`: the Google Form responses sheet (test data).
+- `screenshots/03-successful-workflow-test.png`: a successful end-to-end run in Make.com.
+- `screenshots/04-all-leads.png`: the All Leads sheet after processing.
+- `screenshots/05-blueprint-workflow.png`: the full scenario layout.
+- `screenshots/06-high-quality-lead-email.png`: the notification email for a high-quality lead.
+- `screenshots/07-ai-failure-manual-review-case.png`: an AI failure routed to manual review.
+- `screenshots/08-manual-review-email.png`: the manual review request email.
+- `screenshots/09-error-handling-test-success.png`: the error-handling test scenario.
+
+Redacted: browser URL bars (Make org and scenario IDs, Google Sheet IDs), and the email addresses in the sheet and mail screenshots.

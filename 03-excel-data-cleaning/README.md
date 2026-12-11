@@ -23,10 +23,10 @@ An n8n workflow with a small web frontend. A user uploads a messy customer sprea
 
 ## Evidence
 
-Kept on Google Drive, to be added to this folder after review:
-- Workflow screenshots (basic and webhook versions)
-- Screen recording of the frontend and backend demo
-- Sample files: `Messy_customers.xlsx` and `Clean_customers.xlsx`
+- `screenshots/01-n8n-workflow-basic.png`: the basic version of the cleaning workflow in n8n.
+- `screenshots/02-n8n-workflow-webhook.png`: the webhook version, triggered from the frontend upload.
+
+Redacted: browser URL bars (n8n host and workflow IDs).
 
 ## Setup
 
