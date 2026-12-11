@@ -1,0 +1,80 @@
+{
+  "name": "Tool - Search Travel Places",
+  "nodes": [
+    {
+      "parameters": {
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "query"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ],
+      "id": "5fc235a5-6dd5-46f8-ac96-282ebe2d4908",
+      "name": "Receive Travel Search Query"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://places.googleapis.com/v1/places:searchText",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Goog-FieldMask",
+              "value": "=places.displayName,places.formattedAddress,places.location,places.primaryType,places.types,places.googleMapsUri"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ {\n  textQuery: $json.query,\n  pageSize: 10,\n  languageCode: 'en'\n} }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        224,
+        0
+      ],
+      "id": "0d001d5e-36ee-4558-91b0-c4e9bb2b1f7b",
+      "name": "Search Google Places",
+      "credentials": {}
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Receive Travel Search Query": {
+      "main": [
+        [
+          {
+            "node": "Search Google Places",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "1239576c-a422-4496-b359-4d7038c8a0e2",
+  "meta": {
+    "instanceId": "<REDACTED>"
+  },
+  "nodeGroups": [],
+  "id": "CgNKENVo0KnpwqG3",
+  "tags": []
+}

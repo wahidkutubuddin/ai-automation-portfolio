@@ -1,0 +1,102 @@
+{
+  "name": "Tool - Resolve Destination",
+  "nodes": [
+    {
+      "parameters": {
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "destination"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ],
+      "id": "e71bb102-11bf-4365-8034-893afdfce91b",
+      "name": "Receive Destination"
+    },
+    {
+      "parameters": {
+        "url": "=https://nominatim.openstreetmap.org/search",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "q",
+              "value": "={{ $json.destination }}"
+            },
+            {
+              "name": "=format",
+              "value": "=jsonv2"
+            },
+            {
+              "name": "=addressdetails",
+              "value": "1"
+            },
+            {
+              "name": "=limit",
+              "value": "=5"
+            },
+            {
+              "name": "=accept-language",
+              "value": "=en"
+            }
+          ]
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "=User-",
+              "value": "=TrustHolidaysTravelAssistant/1.0"
+            },
+            {
+              "name": "Agent",
+              "value": "=(<EMAIL>)"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        224,
+        0
+      ],
+      "id": "d1f10f09-bb97-47e0-84c1-c06dff5ab747",
+      "name": "Search Destination Coordinates"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Receive Destination": {
+      "main": [
+        [
+          {
+            "node": "Search Destination Coordinates",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "8072883d-59da-4012-9e0b-b47ca7ed04f1",
+  "meta": {
+    "instanceId": "<REDACTED>"
+  },
+  "nodeGroups": [],
+  "id": "fTRwuRjkakHOvzzw",
+  "tags": []
+}

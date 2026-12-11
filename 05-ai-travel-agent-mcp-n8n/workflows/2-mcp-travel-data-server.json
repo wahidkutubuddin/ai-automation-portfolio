@@ -1,0 +1,206 @@
+{
+  "name": "MCP Travel Data Server",
+  "nodes": [
+    {
+      "parameters": {
+        "authentication": "headerAuth",
+        "path": "=travel-assistant"
+      },
+      "type": "@n8n/n8n-nodes-langchain.mcpTrigger",
+      "typeVersion": 2.1,
+      "position": [
+        64,
+        0
+      ],
+      "id": "714a9a7d-e7bf-4e81-ab16-62406a0b7d2e",
+      "name": "Receive MCP Tool Requests",
+      "webhookId": "<REDACTED>",
+      "credentials": {}
+    },
+    {
+      "parameters": {
+        "description": "Find the geographic coordinates and location details for a travel destination. Use this tool before requesting weather, hotels, restaurants, or attractions. The destination input should contain the place name and country when known.",
+        "workflowId": {
+          "__rl": true,
+          "value": "fTRwuRjkakHOvzzw",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/fTRwuRjkakHOvzzw",
+          "cachedResultName": "Tool - Resolve Destination"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "destination": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('destination', `The destination or place name to locate, for example: Cox's Bazar, Bangladesh; Kathmandu, Nepal; Sajek Valley, Bangladesh; or Bandarban, Bangladesh.`, 'string') }}"
+          },
+          "matchingColumns": [
+            "destination"
+          ],
+          "schema": [
+            {
+              "id": "destination",
+              "displayName": "destination",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+      "typeVersion": 2.2,
+      "position": [
+        16,
+        240
+      ],
+      "id": "80c707e5-d4a2-4b5b-86be-dbd84f816678",
+      "name": "resolve_destination"
+    },
+    {
+      "parameters": {
+        "description": "Retrieve the live daily weather forecast for a destination for up to 16 days. Call resolve_destination first, then pass its latitude and longitude to this tool. Never use this tool to claim an exact forecast beyond the returned forecast period.",
+        "workflowId": {
+          "__rl": true,
+          "value": "qQkQW3jnE9j7oGsj",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/qQkQW3jnE9j7oGsj",
+          "cachedResultName": "Tool - Get Weather Forecast"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "latitude": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('latitude', `Decimal latitude returned by resolve_destination.`, 'number') }}",
+            "longitude": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('longitude', `Decimal longitude returned by resolve_destination.`, 'number') }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "latitude",
+              "displayName": "latitude",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number"
+            },
+            {
+              "id": "longitude",
+              "displayName": "longitude",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number"
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+      "typeVersion": 2.2,
+      "position": [
+        144,
+        240
+      ],
+      "id": "00ff11e7-3709-48cb-a03e-797e170ce39e",
+      "name": "get_weather_forecast"
+    },
+    {
+      "parameters": {
+        "description": "Search Google Places for hotels, restaurants, cafes, attractions, parks, museums and other travel-related places. Provide a focused natural-language query containing one place category and a specific destination. Call the tool separately for accommodation, food and attractions. Returned suggestions do not guarantee price or availability.",
+        "workflowId": {
+          "__rl": true,
+          "value": "CgNKENVo0KnpwqG3",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/CgNKENVo0KnpwqG3",
+          "cachedResultName": "Tool - Search Travel Places"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "query": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('query', `A focused place-search phrase, such as “hotels in Cox's Bazar, Bangladesh” or “restaurants near Sajek Valley, Bangladesh”.`, 'string') }}"
+          },
+          "matchingColumns": [
+            "query"
+          ],
+          "schema": [
+            {
+              "id": "query",
+              "displayName": "query",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+      "typeVersion": 2.2,
+      "position": [
+        272,
+        240
+      ],
+      "id": "5f69f2b9-1083-4881-b61f-aabdbb6e1932",
+      "name": "search_travel_places"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "resolve_destination": {
+      "ai_tool": [
+        [
+          {
+            "node": "Receive MCP Tool Requests",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "get_weather_forecast": {
+      "ai_tool": [
+        [
+          {
+            "node": "Receive MCP Tool Requests",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "search_travel_places": {
+      "ai_tool": [
+        [
+          {
+            "node": "Receive MCP Tool Requests",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "3b6c7207-4b56-44c8-b022-dc1898b0a88a",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "<REDACTED>"
+  },
+  "nodeGroups": [],
+  "id": "M1mlWbjHjCjQtnv3",
+  "tags": []
+}

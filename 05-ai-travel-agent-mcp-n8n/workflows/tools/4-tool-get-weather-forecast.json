@@ -1,0 +1,94 @@
+{
+  "name": "Tool - Get Weather Forecast",
+  "nodes": [
+    {
+      "parameters": {
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "latitude",
+              "type": "number"
+            },
+            {
+              "name": "longitude",
+              "type": "number"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ],
+      "id": "b844c1a7-0b1b-46a3-852f-40b9db3776c4",
+      "name": "Receive Coordinates"
+    },
+    {
+      "parameters": {
+        "url": "https://api.open-meteo.com/v1/forecast",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "=latitude",
+              "value": "={{ $json.latitude }}"
+            },
+            {
+              "name": "=longitude",
+              "value": "={{ $json.longitude }}"
+            },
+            {
+              "name": "=forecast_days",
+              "value": "=16"
+            },
+            {
+              "name": "=timezone",
+              "value": "=auto"
+            },
+            {
+              "name": "=daily",
+              "value": "=weather_code,temperature_2m_max,temperature_2m_min,apparent_temperature_max,apparent_temperature_min,precipitation_sum,precipitation_probability_max,wind_speed_10m_max,sunrise,sunset"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        224,
+        0
+      ],
+      "id": "296513ab-4b5a-4173-baa2-6bd875f505ac",
+      "name": "Get 16-Day Weather Forecast"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Receive Coordinates": {
+      "main": [
+        [
+          {
+            "node": "Get 16-Day Weather Forecast",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "793435e3-7835-451a-97f1-5760f3101149",
+  "meta": {
+    "instanceId": "<REDACTED>"
+  },
+  "nodeGroups": [],
+  "id": "qQkQW3jnE9j7oGsj",
+  "tags": []
+}
