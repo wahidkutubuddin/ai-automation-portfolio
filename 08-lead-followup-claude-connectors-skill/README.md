@@ -42,14 +42,17 @@ The test workbook had seven leads and five listings. The connector check returne
 
 ## Evidence
 
-On Google Drive (Module 8 folder). Screenshots will be added here after review:
-- `Connect Google Drive in Claude.png`
-- `Lead Triage Skill Created.png` and `Lead triage Skill Enabled.png`
-- `Claude can read google sheet.png`
-- `Leads.png` and `Inventory_lead triage.png`
-- `End to End Test of Skill.png`
-- Test recording: `Module_8_Real_Estate_Lead_Triage_End_to_End_Test.mov`
-- Assignment report: `Module_8_Report_Real_Estate_Lead_Triage.pdf`
+Screenshots (redacted: sidebars with other projects, contact columns, and URL bars removed):
+
+- `screenshots/01-lead-triage-skill-created.png`: the lead-triage skill in Claude's plugin page.
+- `screenshots/02-claude-reads-google-sheet.png`: Claude reading the Leads and Inventory tabs.
+- `screenshots/03-connect-google-drive.png`: the Google Drive connector.
+- `screenshots/04-inventory-tab.png`: the Inventory tab of the workbook.
+- `screenshots/05-leads-tab.png`: the Leads tab of the workbook.
+- `screenshots/06-end-to-end-test-skill.png`: the end-to-end triage run.
+- `screenshots/07-lead-triage-skill-enabled.png`: the skill enabled in the project.
+
+On Google Drive, not in the repo: the end-to-end test recording (`Module_8_Real_Estate_Lead_Triage_End_to_End_Test.mov`) and the assignment report (`Module_8_Report_Real_Estate_Lead_Triage.pdf`).
 
 ## Files
 
