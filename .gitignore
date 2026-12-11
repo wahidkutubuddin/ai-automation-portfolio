@@ -1,0 +1,16 @@
+# Secrets and local config
+.env
+.env.*
+*.key
+*credentials*.json
+
+# Large media: keep these on Google Drive and link to them instead
+*.mov
+*.mp4
+*.mkv
+
+# OS and editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

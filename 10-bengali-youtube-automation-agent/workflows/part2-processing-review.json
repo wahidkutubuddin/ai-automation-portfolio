@@ -1,0 +1,1464 @@
+{
+  "name": "Wahid's YouTube Project P_2 UploadPost",
+  "nodes": [
+    {
+      "parameters": {
+        "resource": "video",
+        "operation": "upload",
+        "title": "={{ $('Collect Backed Up Clips').first().json.title }}",
+        "regionCode": "BD",
+        "categoryId": "={{ '27' }}",
+        "options": {
+          "description": "={{ $('Collect Backed Up Clips').first().json.description || '' }}",
+          "privacyStatus": "private"
+        }
+      },
+      "id": "fc290e12-3fc8-4528-ba99-8cd6926ada8f",
+      "name": "Upload a video",
+      "type": "n8n-nodes-base.youTube",
+      "typeVersion": 1,
+      "position": [
+        7904,
+        -560
+      ],
+      "credentials": {}
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.result.download_url }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "file"
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        5216,
+        -560
+      ],
+      "id": "c850e376-a013-4ca4-a2e1-4c133fc215a7",
+      "name": "Download Final MP4",
+      "credentials": {}
+    },
+    {
+      "parameters": {
+        "name": "={{ 'job_' + $('Collect Backed Up Clips').first().json.job_id + '_with_audio_review.mp4' }}",
+        "driveId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "My Drive"
+        },
+        "folderId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "<DRIVE_FOLDER_ID>Ppwv"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        5440,
+        -560
+      ],
+      "id": "6fc2ba17-2596-4e8e-a3c6-8ebe4ac09346",
+      "name": "Save Final Video",
+      "credentials": {}
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.upload-post.com/api/uploadposts/ffmpeg/jobs/upload",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ {\n  files: $json.video_urls,\n  full_command: 'ffmpeg -y -i {input0} -i {input1} -i {input2} -i {input3} -i {input4} -filter_complex \"[0:v:0][1:v:0][2:v:0][3:v:0][4:v:0]concat=n=5:v=1:a=0[v]\" -map \"[v]\" -an -c:v libx264 -preset fast -crf 23 -pix_fmt yuv420p -movflags +faststart {output}',\n  output_extension: \"mp4\",\n  publish: true\n} }}",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        2976,
+        -560
+      ],
+      "id": "b811f7cb-71f6-48a0-b3c3-ac98c174ed9b",
+      "name": "Merge Existing Videos",
+      "credentials": {}
+    },
+    {
+      "parameters": {
+        "jsCode": "const job = $input.first().json;\n\nif (job.video_urls?.length !== 5) {\n  throw new Error(\"পাঁচটি video URL প্রয়োজন।\");\n}\n\nreturn job.video_urls.map((url, index) => ({\n  json: {\n    job_id: job.job_id,\n    scene: index + 1,\n    video_url: url\n  },\n  pairedItem: { item: 0 }\n}));"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1408,
+        -464
+      ],
+      "id": "6b76c1f3-9b0f-44ad-b39f-437c8513e161",
+      "name": "Split Existing Clips"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.upload-post.com/api/uploadposts/ffmpeg/jobs/upload",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ {\n  files: [$json.video_url],\n  full_command: 'ffmpeg -y -i {input} -vf \"scale=720:1280:force_original_aspect_ratio=decrease,pad=720:1280:(ow-iw)/2:(oh-ih)/2,setsar=1,fps=30,setpts=PTS-STARTPTS,format=yuv420p\" -an -c:v libx264 -preset fast -crf 23 -movflags +faststart {output}',\n  output_extension: \"mp4\",\n  publish: true\n} }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        1632,
+        -464
+      ],
+      "id": "ca1330bc-2e7c-4298-b735-e4bd72919644",
+      "name": "Normalize Clip",
+      "executeOnce": false,
+      "credentials": {}
+    },
+    {
+      "parameters": {
+        "url": "={{ 'https://api.upload-post.com/api/uploadposts/ffmpeg/jobs/' + $json.job_id }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        2080,
+        -624
+      ],
+      "id": "d047b1a5-beb9-4aca-82fc-1a7667681c55",
+      "name": "Check Normalized Clips",
+      "credentials": {}
+    },
+    {
+      "parameters": {
+        "jsCode": "const results = $input.all();\nconst scenes = $('Split Existing Clips').all();\nconst job = $('Collect Backed Up Clips').first().json;\n\nif (results.length !== 5 || scenes.length !== 5) {\n  throw new Error(\"পাঁচটি normalized clip প্রয়োজন।\");\n}\n\nconst clips = results.map((item, index) => {\n  const result = item.json;\n  const scene = Number(scenes[index].json.scene);\n  const status = String(result.status || \"\").toLowerCase();\n\n  if (status !== \"finished\") {\n    throw new Error(`Scene ${scene}: normalization শেষ হয়নি।`);\n  }\n\n  if (!result.result?.media_url) {\n    throw new Error(`Scene ${scene}: normalized video URL নেই।`);\n  }\n\n  if (!result.job_id) {\n    throw new Error(`Scene ${scene}: processing job ID নেই।`);\n  }\n\n  return {\n    scene,\n    video_url: result.result.media_url,\n    processing_job_id: result.job_id\n  };\n});\n\nclips.sort((a, b) => a.scene - b.scene);\n\nif (clips.some((clip, index) => clip.scene !== index + 1)) {\n  throw new Error(\"Scene order ১ থেকে ৫ পর্যন্ত সঠিক নয়।\");\n}\n\nif (new Set(clips.map(clip => clip.processing_job_id)).size !== 5) {\n  throw new Error(\"Duplicate normalization job ID পাওয়া গেছে।\");\n}\n\nreturn [{\n  json: {\n    ...job,\n    normalized_clips: clips,\n    video_urls: clips.map(clip => clip.video_url)\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2752,
+        -560
+      ],
+      "id": "31dafaba-d732-40c4-8e96-24819c056a37",
+      "name": "Collect Normalized Clips"
+    },
+    {
+      "parameters": {
+        "url": "={{ 'https://api.upload-post.com/api/uploadposts/ffmpeg/jobs/' + $('Merge Existing Videos').first().json.job_id }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        3424,
+        -624
+      ],
+      "id": "44cc0eaa-9d80-4f6a-82e5-57081a190df4",
+      "name": "Check Video Merge",
+      "credentials": {}
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.upload-post.com/api/uploadposts/ffmpeg/jobs/upload",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ {\n  files: [\n    $json.result.media_url,\n    $('Collect Backed Up Clips').first().json.audio_url\n  ],\n  full_command: 'ffmpeg -y -i {input0} -i {input1} -map 0:v:0 -map 1:a:0 -c:v copy -c:a aac -b:a 192k -af apad -shortest -movflags +faststart {output}',\n  output_extension: \"mp4\",\n  publish: true\n} }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        4096,
+        -560
+      ],
+      "id": "9b31317a-5f5f-4262-a101-143344db8086",
+      "name": "Add Existing Audio",
+      "credentials": {}
+    },
+    {
+      "parameters": {
+        "url": "={{ 'https://api.upload-post.com/api/uploadposts/ffmpeg/jobs/' + $('Add Existing Audio').first().json.job_id }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        4544,
+        -624
+      ],
+      "id": "82f42fff-5e30-492a-9ca6-ba4f02c4263c",
+      "name": "Check Final Render",
+      "credentials": {}
+    },
+    {
+      "parameters": {
+        "jsCode": "const item = $input.first();\nconst buffer = await this.helpers.getBinaryDataBuffer(0, \"data\");\n\nfunction findBox(type, start, end) {\n  let offset = start;\n\n  while (offset + 8 <= end) {\n    let size = buffer.readUInt32BE(offset);\n    const name = buffer.toString(\"ascii\", offset + 4, offset + 8);\n    let header = 8;\n\n    if (size === 1) {\n      if (offset + 16 > end) {\n        throw new Error(\"Invalid MP4 header.\");\n      }\n\n      size = Number(buffer.readBigUInt64BE(offset + 8));\n      header = 16;\n    } else if (size === 0) {\n      size = end - offset;\n    }\n\n    if (\n      !Number.isSafeInteger(size) ||\n      size < header ||\n      offset + size > end\n    ) {\n      throw new Error(\"Invalid MP4 box.\");\n    }\n\n    if (name === type) {\n      return {\n        start: offset + header,\n        end: offset + size\n      };\n    }\n\n    offset += size;\n  }\n\n  return null;\n}\n\nconst moov = findBox(\"moov\", 0, buffer.length);\n\nif (!moov) {\n  throw new Error(\"MP4 movie metadata পাওয়া যায়নি।\");\n}\n\nconst mvhd = findBox(\"mvhd\", moov.start, moov.end);\n\nif (!mvhd) {\n  throw new Error(\"MP4 duration metadata পাওয়া যায়নি।\");\n}\n\nconst p = mvhd.start;\n\nif (p + 1 > mvhd.end) {\n  throw new Error(\"Incomplete MP4 metadata.\");\n}\n\nconst version = buffer[p];\n\nif (version !== 0 && version !== 1) {\n  throw new Error(\"Unsupported MP4 duration format.\");\n}\n\nconst requiredBytes = version === 1 ? 32 : 20;\n\nif (p + requiredBytes > mvhd.end) {\n  throw new Error(\"Incomplete MP4 duration metadata.\");\n}\n\nconst timescale = buffer.readUInt32BE(\n  p + (version === 1 ? 20 : 12)\n);\n\nconst ticks = version === 1\n  ? Number(buffer.readBigUInt64BE(p + 24))\n  : buffer.readUInt32BE(p + 16);\n\nif (timescale <= 0 || !Number.isSafeInteger(ticks)) {\n  throw new Error(\"Invalid MP4 timing values.\");\n}\n\nconst seconds = ticks / timescale;\n\nif (!Number.isFinite(seconds) || seconds <= 0) {\n  throw new Error(\"MP4 duration সঠিক নয়।\");\n}\n\nconst durationOk = seconds >= 27 && seconds <= 30;\n\nreturn [{\n  json: {\n    ...$('Save Final Video').first().json,\n    duration_seconds: seconds,\n    duration_ok: durationOk,\n    needs_adjustment: !durationOk\n  },\n  binary: item.binary,\n  pairedItem: { item: 0 }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        5888,
+        -560
+      ],
+      "id": "122d2b74-d935-459d-a219-50db145d3b58",
+      "name": "Check Duration"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.upload-post.com/api/uploadposts/ffmpeg/jobs/upload",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ (() => {\n  const target = 29.9;\n  const duration = Number($json.duration_seconds);\n\n  if (!Number.isFinite(duration) || duration <= 0) {\n    throw new Error(\"সঠিক duration পাওয়া যায়নি।\");\n  }\n\n  const speed = duration / target;\n\n  if (speed < 0.9 || speed > 1.1) {\n    throw new Error(\"Duration-এর পার্থক্য বেশি। Narration আগে ঠিক করতে হবে।\");\n  }\n\n  const command = [\n    'ffmpeg -y -i {input}',\n    '-map 0:v:0 -map 0:a:0',\n    `-vf \"setpts=(PTS-STARTPTS)/${speed.toFixed(10)},fps=30\"`,\n    `-af \"atempo=${speed.toFixed(10)},apad\"`,\n    '-t 29.9',\n    '-c:v libx264 -preset fast -crf 23',\n    '-pix_fmt yuv420p -c:a aac -b:a 192k',\n    '-movflags +faststart {output}'\n  ].join(' ');\n\n  return {\n    files: [$json.webContentLink],\n    full_command: command,\n    output_extension: \"mp4\",\n    publish: true\n  };\n})() }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        6336,
+        -464
+      ],
+      "id": "63eee6eb-7db6-4821-b3a7-378436829cfe",
+      "name": "Trim Final Video",
+      "credentials": {}
+    },
+    {
+      "parameters": {
+        "jsCode": "const result = $input.first().json;\nconst status = String(result.status || \"\").toLowerCase();\nconst attempt = $runIndex + 1;\n\nif ([\"failed\", \"error\", \"cancelled\", \"canceled\"].includes(status)) {\n  throw new Error(\n    result.exc_info || \"Video adjustment failed.\"\n  );\n}\n\nconst ready = status === \"finished\";\n\nif (!ready && ![\n  \"queued\", \"pending\", \"started\", \"processing\", \"running\"\n].includes(status)) {\n  throw new Error(`Unknown processing status: ${status}`);\n}\n\nif (!ready && attempt >= 30) {\n  throw new Error(\n    `৩০ বারেও শেষ হয়নি। Resume করার job ID: ${result.job_id}`\n  );\n}\n\nif (ready && !result.result?.download_url) {\n  throw new Error(\"Processing finished, কিন্তু download URL নেই।\");\n}\n\nreturn [{\n  json: {\n    ...result,\n    adjustment_ready: ready,\n    poll_attempt: attempt\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        7008,
+        -528
+      ],
+      "id": "66616165-a4c6-4f28-8fff-a93121abd474",
+      "name": "Evaluate Adjustment"
+    },
+    {
+      "parameters": {
+        "amount": 10
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.2,
+      "position": [
+        6560,
+        -464
+      ],
+      "id": "df6cb926-a72b-4811-9b06-ddb032cf9dc7",
+      "name": "Wait For Adjustment",
+      "webhookId": "<REDACTED>"
+    },
+    {
+      "parameters": {
+        "amount": 10
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.2,
+      "position": [
+        1856,
+        -560
+      ],
+      "id": "e03412a6-4ad7-468d-9c46-4d8c02688295",
+      "name": "Wait For Normalization",
+      "webhookId": "<REDACTED>"
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $input.all();\nconst attempt = $runIndex + 1;\n\nif (items.length !== 5) {\n  throw new Error(\"পাঁচটি clip-এর status প্রয়োজন।\");\n}\n\nconst pendingStatuses = [\n  \"queued\", \"pending\", \"started\", \"processing\", \"running\"\n];\n\nlet allReady = true;\n\nfor (const item of items) {\n  const job = item.json;\n  const status = String(job.status || \"\").toLowerCase();\n\n  if ([\"failed\", \"error\", \"cancelled\", \"canceled\"].includes(status)) {\n    throw new Error(\n      `Job ${job.job_id} failed: ${job.exc_info || status}`\n    );\n  }\n\n  if (status === \"finished\") {\n    if (!job.result?.media_url) {\n      throw new Error(`Job ${job.job_id}: video URL পাওয়া যায়নি।`);\n    }\n  } else if (pendingStatuses.includes(status)) {\n    allReady = false;\n  } else {\n    throw new Error(`Unknown status: ${status}`);\n  }\n}\n\nif (!allReady && attempt >= 30) {\n  throw new Error(\"৩০ বারেও normalization শেষ হয়নি। Job ID রেখে resume করতে হবে।\");\n}\n\nreturn items.map((item, index) => ({\n  json: {\n    ...item.json,\n    normalization_ready: allReady,\n    normalization_poll_attempt: attempt\n  },\n  pairedItem: { item: index }\n}));"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2304,
+        -624
+      ],
+      "id": "43e36934-f612-492b-a333-98aa9a9858e3",
+      "name": "Evaluate Normalization"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "674afea2-e0c1-4692-bfe4-c9682812d4f9",
+              "leftValue": "={{ $json.normalization_ready }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        2528,
+        -560
+      ],
+      "id": "3b1ae7a7-b6a8-4b37-88c4-4a441ffab5f3",
+      "name": "Normalization Ready?"
+    },
+    {
+      "parameters": {
+        "amount": 10
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.2,
+      "position": [
+        3200,
+        -560
+      ],
+      "id": "e81e412e-e2db-400c-ac45-20b410bc8ff8",
+      "name": "Wait For Video Merge",
+      "webhookId": "<REDACTED>"
+    },
+    {
+      "parameters": {
+        "jsCode": "const job = $input.first().json;\nconst status = String(job.status || \"\").toLowerCase();\nconst attempt = $runIndex + 1;\n\nif ([\"failed\", \"error\", \"cancelled\", \"canceled\"].includes(status)) {\n  throw new Error(job.exc_info || `Video merge failed: ${job.job_id}`);\n}\n\nconst ready = status === \"finished\";\n\nif (!ready && ![\n  \"queued\", \"pending\", \"started\", \"processing\", \"running\"\n].includes(status)) {\n  throw new Error(`Unknown merge status: ${status}`);\n}\n\nif (ready && !job.result?.media_url) {\n  throw new Error(\"Merge finished, কিন্তু video URL পাওয়া যায়নি।\");\n}\n\nif (!ready && attempt >= 30) {\n  throw new Error(`Merge check limit reached. Job ID: ${job.job_id}`);\n}\n\nreturn [{\n  json: {\n    ...job,\n    video_merge_ready: ready,\n    merge_poll_attempt: attempt\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3648,
+        -624
+      ],
+      "id": "0f3212a6-82a7-4222-a7a8-da8a27e05fe8",
+      "name": "Evaluate Video Merge"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "f4379753-413e-4269-b076-c2d213ff6ef3",
+              "leftValue": "={{ $json.video_merge_ready }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        3872,
+        -560
+      ],
+      "id": "77b7aa4f-ac8a-484d-9b6d-f26eb98804e5",
+      "name": "Video Merge Ready?"
+    },
+    {
+      "parameters": {
+        "amount": 10
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.2,
+      "position": [
+        4320,
+        -560
+      ],
+      "id": "4e497d9e-e085-4e59-ab68-d810182b2c0b",
+      "name": "Wait For Final Render",
+      "webhookId": "<REDACTED>"
+    },
+    {
+      "parameters": {
+        "jsCode": "const job = $input.first().json;\nconst status = String(job.status || \"\").toLowerCase();\nconst attempt = $runIndex + 1;\n\nif ([\"failed\", \"error\", \"cancelled\", \"canceled\"].includes(status)) {\n  throw new Error(\n    job.exc_info || `Final render failed: ${job.job_id}`\n  );\n}\n\nconst ready = status === \"finished\";\n\nif (!ready && ![\n  \"queued\", \"pending\", \"started\", \"processing\", \"running\"\n].includes(status)) {\n  throw new Error(`Unknown render status: ${status}`);\n}\n\nif (ready && !job.result?.download_url) {\n  throw new Error(\"Render finished, কিন্তু download URL পাওয়া যায়নি।\");\n}\n\nif (!ready && attempt >= 30) {\n  throw new Error(\n    `Final render check limit reached. Job ID: ${job.job_id}`\n  );\n}\n\nreturn [{\n  json: {\n    ...job,\n    final_render_ready: ready,\n    render_poll_attempt: attempt\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4768,
+        -624
+      ],
+      "id": "fcac7250-d083-4f41-ad64-e45f0825be82",
+      "name": "Evaluate Final Render"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "f4379753-413e-4269-b076-c2d213ff6ef3",
+              "leftValue": "={{ $json.final_render_ready }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        4992,
+        -560
+      ],
+      "id": "095c5fa8-e10d-4ba8-90e6-82bc0915eb24",
+      "name": "Final Render Ready?"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "9082e508-0c24-455a-bca0-abc04d4bcd54",
+              "leftValue": "={{ $json.adjustment_ready }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        7232,
+        -464
+      ],
+      "id": "92c6a2ba-d823-4361-9c01-4a5e33c3df11",
+      "name": "Adjustment Complete?"
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.result.download_url }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "file"
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        7456,
+        -464
+      ],
+      "id": "7a83a561-123b-419b-9166-c161c2cb4d6a",
+      "name": "Download Adjusted MP4",
+      "credentials": {}
+    },
+    {
+      "parameters": {
+        "jsCode": "const item = $input.first();\nconst buffer = await this.helpers.getBinaryDataBuffer(0, \"data\");\n\nfunction findBox(type, start, end) {\n  let offset = start;\n\n  while (offset + 8 <= end) {\n    let size = buffer.readUInt32BE(offset);\n    const name = buffer.toString(\"ascii\", offset + 4, offset + 8);\n    let header = 8;\n\n    if (size === 1) {\n      if (offset + 16 > end) throw new Error(\"Invalid MP4 header.\");\n      size = Number(buffer.readBigUInt64BE(offset + 8));\n      header = 16;\n    } else if (size === 0) {\n      size = end - offset;\n    }\n\n    if (\n      !Number.isSafeInteger(size) ||\n      size < header ||\n      offset + size > end\n    ) {\n      throw new Error(\"Invalid MP4 box.\");\n    }\n\n    if (name === type) {\n      return {\n        start: offset + header,\n        end: offset + size\n      };\n    }\n\n    offset += size;\n  }\n\n  return null;\n}\n\nconst moov = findBox(\"moov\", 0, buffer.length);\nif (!moov) throw new Error(\"MP4 movie metadata পাওয়া যায়নি।\");\n\nconst mvhd = findBox(\"mvhd\", moov.start, moov.end);\nif (!mvhd) throw new Error(\"MP4 duration metadata পাওয়া যায়নি।\");\n\nconst p = mvhd.start;\nconst version = buffer[p];\n\nif (version !== 0 && version !== 1) {\n  throw new Error(\"Unsupported MP4 duration format.\");\n}\n\nconst requiredBytes = version === 1 ? 32 : 20;\nif (p + requiredBytes > mvhd.end) {\n  throw new Error(\"Incomplete MP4 duration metadata.\");\n}\n\nconst timescale = buffer.readUInt32BE(p + (version === 1 ? 20 : 12));\nconst ticks = version === 1\n  ? Number(buffer.readBigUInt64BE(p + 24))\n  : buffer.readUInt32BE(p + 16);\n\nconst seconds = ticks / timescale;\n\nif (!Number.isFinite(seconds) || seconds < 27 || seconds > 30) {\n  throw new Error(`Duration check failed: ${seconds} seconds.`);\n}\n\nreturn [{\n  json: {\n    ...item.json,\n    duration_seconds: seconds,\n    duration_ok: true\n  },\n  binary: item.binary,\n  pairedItem: { item: 0 }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        7680,
+        -464
+      ],
+      "id": "08c89ea3-75f1-4447-9343-260d217e72df",
+      "name": "Verify Adjusted Duration"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "e0791ba3-891f-4f29-8b06-3264f325fcbd",
+              "leftValue": "={{ $json.duration_ok }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        6112,
+        -560
+      ],
+      "id": "8645edad-72c3-41ec-b639-2eba28960eb6",
+      "name": "Duration OK?"
+    },
+    {
+      "parameters": {
+        "operation": "download",
+        "fileId": {
+          "__rl": true,
+          "value": "={{ $json.id }}",
+          "mode": "id"
+        },
+        "options": {
+          "binaryPropertyName": "data"
+        }
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        7680,
+        -704
+      ],
+      "id": "663fc0ee-2a3b-4fdb-b045-fd9b3e992e91",
+      "name": "Download Validated Video",
+      "credentials": {}
+    },
+    {
+      "parameters": {
+        "operation": "download",
+        "fileId": {
+          "__rl": true,
+          "value": "={{ $json.id }}",
+          "mode": "id"
+        },
+        "options": {
+          "binaryPropertyName": "data"
+        }
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        5664,
+        -560
+      ],
+      "id": "ecd6a644-2ca6-47fc-8807-8e5bb5f2d08e",
+      "name": "Download Validated Video1",
+      "credentials": {}
+    },
+    {
+      "parameters": {
+        "url": "={{ 'https://api.upload-post.com/api/uploadposts/ffmpeg/jobs/' + $('Trim Final Video').first().json.job_id }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        6784,
+        -528
+      ],
+      "id": "e4b92ed6-9e9c-4eb1-a3d8-1878e5dff22e",
+      "name": "Check Adjustment Status",
+      "credentials": {}
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "youtube-part2-uploadpost",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.2,
+      "position": [
+        -608,
+        -336
+      ],
+      "id": "cb703397-d0ac-4f22-bf6d-407be184c9f8",
+      "name": "Webhook",
+      "webhookId": "<REDACTED>"
+    },
+    {
+      "parameters": {
+        "jsCode": "const input = $input.first().json;\nconst body = input.body ?? input;\n\nif (!Array.isArray(body.tasks) || body.tasks.length !== 5) {\n  throw new Error(\"পাঁচটি Kling task প্রয়োজন।\");\n}\n\nconst tasks = body.tasks.map((task, index) => {\n  if (typeof task.task_id !== \"string\" || !task.task_id.trim()) {\n    throw new Error(`Scene ${index + 1}: task_id string প্রয়োজন।`);\n  }\n\n  return {\n    scene: Number(task.scene ?? index + 1),\n    duration: Number(task.duration ?? 6),\n    task_id: task.task_id.trim()\n  };\n});\n\ntasks.sort((a, b) => a.scene - b.scene);\n\nif (tasks.some((task, index) => task.scene !== index + 1)) {\n  throw new Error(\"Scene number ১ থেকে ৫ পর্যন্ত হতে হবে।\");\n}\n\nif (new Set(tasks.map(task => task.task_id)).size !== 5) {\n  throw new Error(\"Duplicate Kling task ID পাওয়া গেছে।\");\n}\n\nconst title = String(body.title ?? \"\").trim();\nconst audioUrl = String(body.audio_url ?? \"\").trim();\n\nif (!title) throw new Error(\"Video title পাওয়া যায়নি।\");\n\nif (!/^https:\\/\\//i.test(audioUrl)) {\n  throw new Error(\"Valid HTTPS audio URL প্রয়োজন।\");\n}\n\nreturn [{\n  json: {\n    job_id: String(body.job_id ?? $execution.id),\n    title,\n    description: String(body.description ?? \"\"),\n    audio_file_id: String(body.audio_file_id ?? \"\"),\n    audio_url: audioUrl,\n    scene_count: tasks.length,\n    tasks,\n    task_ids: tasks.map(task => task.task_id).join(\",\"),\n    poll_attempt: 0\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -384,
+        -336
+      ],
+      "id": "e5f0aa0d-7d75-41b9-b926-87b6b1c56a4c",
+      "name": "Prepare Video Job"
+    },
+    {
+      "parameters": {
+        "url": "https://api-singapore.klingai.com/tasks",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBearerAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "task_ids",
+              "value": "={{ $json.task_ids }}"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        -160,
+        -336
+      ],
+      "id": "9e990492-9793-4cf4-a39e-95fb0859be35",
+      "name": "Check Kling Status",
+      "credentials": {}
+    },
+    {
+      "parameters": {
+        "jsCode": "const response = $input.first().json;\nconst job = $('Prepare Video Job').first().json;\nconst attempt = $runIndex + 1;\n\nif (response.code !== 0 || !Array.isArray(response.data)) {\n  throw new Error(response.message || \"Invalid Kling response.\");\n}\n\nconst results = new Map(\n  response.data.map(task => [String(task.id), task])\n);\n\nconst tasks = job.tasks.map(scene => {\n  const result = results.get(scene.task_id);\n\n  if (!result) {\n    return { ...scene, status: \"pending\", video_url: null };\n  }\n\n  const status = String(result.status || \"\").toLowerCase();\n\n  if ([\"failed\", \"cancelled\", \"canceled\"].includes(status)) {\n    throw new Error(\n      `Scene ${scene.scene} failed: ${result.message || status}`\n    );\n  }\n\n  const video = result.outputs?.find(\n    output => output.type === \"video\" && output.url\n  );\n\n  if (status === \"succeeded\" && !video) {\n    throw new Error(`Scene ${scene.scene}: video URL missing.`);\n  }\n\n  return {\n    ...scene,\n    status,\n    video_url: video?.url || null\n  };\n});\n\nconst allReady = tasks.every(\n  task => task.status === \"succeeded\" && task.video_url\n);\n\nif (!allReady && attempt >= 30) {\n  throw new Error(\n    `Kling polling limit reached. Preserve task IDs: ${job.task_ids}`\n  );\n}\n\nreturn [{\n  json: {\n    ...job,\n    tasks,\n    poll_attempt: attempt,\n    all_ready: allReady,\n    video_urls: allReady ? tasks.map(task => task.video_url) : []\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        64,
+        -416
+      ],
+      "id": "abdfec49-9ed7-429f-98ba-e3dbea794845",
+      "name": "Evaluate Kling Status"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "c6e61ee4-6f1b-4218-8d01-aa5687d7476b",
+              "leftValue": "={{ $json.all_ready }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        288,
+        -416
+      ],
+      "id": "53b8d4f7-5542-47c6-a7e3-d9096dbfad13",
+      "name": "All Kling Videos Ready?"
+    },
+    {
+      "parameters": {
+        "amount": 60
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.2,
+      "position": [
+        512,
+        -240
+      ],
+      "id": "16732aa5-1195-472a-821e-cc85fc5e140b",
+      "name": "Wait For Kling",
+      "webhookId": "<REDACTED>"
+    },
+    {
+      "parameters": {
+        "jsCode": "const job = $input.first().json;\n\nif (\n  job.all_ready !== true ||\n  !Array.isArray(job.tasks) ||\n  job.tasks.length !== 5\n) {\n  throw new Error(\"পাঁচটি ready Kling clip প্রয়োজন।\");\n}\n\nreturn [...job.tasks]\n  .sort((a, b) => a.scene - b.scene)\n  .map(task => {\n    if (!task.video_url) {\n      throw new Error(`Scene ${task.scene}: video URL missing.`);\n    }\n\n    return {\n      json: {\n        job_id: job.job_id,\n        scene: task.scene,\n        task_id: task.task_id,\n        video_url: task.video_url,\n        file_name: `job_${job.job_id}_scene_${task.scene}.mp4`\n      },\n      pairedItem: { item: 0 }\n    };\n  });"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        512,
+        -464
+      ],
+      "id": "6f531769-0741-44cd-aa1c-2eecdcb3b951",
+      "name": "Prepare Clips for Backup"
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.video_url }}",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "file"
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        736,
+        -464
+      ],
+      "id": "e530ada4-e5d3-422f-af5f-a7035d42b9a8",
+      "name": "Download Kling Clip"
+    },
+    {
+      "parameters": {
+        "name": "={{ $('Prepare Clips for Backup').item.json.file_name }}",
+        "driveId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "My Drive"
+        },
+        "folderId": {
+          "__rl": true,
+          "value": "<DRIVE_FOLDER_ID>Ppwv",
+          "mode": "list",
+          "cachedResultName": "YT_Automation",
+          "cachedResultUrl": "<DRIVE_FOLDER_URL>"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        960,
+        -464
+      ],
+      "id": "8ac5db11-e461-48ba-8b63-8cd0795c6f41",
+      "name": "Save Kling Clip",
+      "credentials": {}
+    },
+    {
+      "parameters": {
+        "jsCode": "const files = $input.all().map(item => item.json);\nconst job = $('Prepare Video Job').first().json;\nconst scenes = $('Prepare Clips for Backup').all()\n  .map(item => item.json);\n\nif (files.length !== 5 || scenes.length !== 5) {\n  throw new Error(\"পাঁচটি clip-এর Drive backup প্রয়োজন।\");\n}\n\nconst clips = scenes.map(scene => {\n  const matches = files.filter(\n    file => file.name === scene.file_name\n  );\n\n  if (matches.length !== 1 || !matches[0].id) {\n    throw new Error(\n      `Scene ${scene.scene}: backup file শনাক্ত করা যায়নি।`\n    );\n  }\n\n  const file = matches[0];\n\n  return {\n    scene: scene.scene,\n    task_id: scene.task_id,\n    file_id: file.id,\n    file_name: file.name,\n    video_url:\n      `https://drive.google.com/uc?export=download&id=${file.id}`\n  };\n});\n\nclips.sort((a, b) => a.scene - b.scene);\n\nif (new Set(clips.map(clip => clip.file_id)).size !== 5) {\n  throw new Error(\"Duplicate backup file ID পাওয়া গেছে।\");\n}\n\nreturn [{\n  json: {\n    ...job,\n    backed_up_clips: clips,\n    video_urls: clips.map(clip => clip.video_url)\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1184,
+        -464
+      ],
+      "id": "aa44436e-87ca-4c68-ad7f-b62c57a71f2e",
+      "name": "Collect Backed Up Clips"
+    },
+    {
+      "parameters": {
+        "operation": "sendAndWait",
+        "sendTo": "<REVIEWER_EMAIL>",
+        "subject": "=Review required: {{ $('Collect Backed Up Clips').first().json.title }}",
+        "message": "=তোমার ভিডিও YouTube-এ Private হিসেবে upload হয়েছে।\n\nTitle: {{ $('Collect Backed Up Clips').first().json.title }}\n\nভিডিও দেখো:\nhttps://www.youtube.com/watch?v={{ $('Upload a video').first().json.uploadId }}\n\nভিডিও দেখতে connected YouTube channel-এর account দিয়ে sign in করো।\n\nভিডিও ও narration review করে সিদ্ধান্ত দাও।\n\nApprove: ভিডিওটি Public করার অনুমতি।\nDisapprove: ভিডিওটি Private থাকবে।\nকোনো সিদ্ধান্ত না দিলেও ভিডিওটি Private থাকবে।\n\nনতুন ভিডিও তৈরি করতে নতুন topic দিয়ে আলাদা run শুরু করতে হবে।",
+        "approvalOptions": {
+          "values": {
+            "approvalType": "double",
+            "buttonDisapprovalStyle": "primary"
+          }
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        8128,
+        -560
+      ],
+      "id": "1daf8f4f-d982-435d-bb60-9a78e397f7e3",
+      "name": "Request Video Approval",
+      "webhookId": "<REDACTED>",
+      "credentials": {}
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "154dcd47-92e9-41b9-b7ec-2209d7ed588b",
+              "leftValue": "={{ $json.data?.approved === true }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        8352,
+        -560
+      ],
+      "id": "963cb6d2-7ea2-40f7-97eb-a74cdce4bfe3",
+      "name": "Approved for Public?"
+    },
+    {
+      "parameters": {
+        "resource": "video",
+        "operation": "update",
+        "videoId": "={{ $('Upload a video').first().json.uploadId }}",
+        "title": "={{ $('Collect Backed Up Clips').first().json.title }}",
+        "regionCode": "BD",
+        "categoryId": "27",
+        "updateFields": {
+          "description": "={{ $('Collect Backed Up Clips').first().json.description || '' }}",
+          "privacyStatus": "public"
+        }
+      },
+      "type": "n8n-nodes-base.youTube",
+      "typeVersion": 1,
+      "position": [
+        8576,
+        -656
+      ],
+      "id": "1e968ca4-4870-4e9e-9a9d-209111179e6a",
+      "name": "Publish Approved Video",
+      "credentials": {}
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Download Final MP4": {
+      "main": [
+        [
+          {
+            "node": "Save Final Video",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge Existing Videos": {
+      "main": [
+        [
+          {
+            "node": "Wait For Video Merge",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split Existing Clips": {
+      "main": [
+        [
+          {
+            "node": "Normalize Clip",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize Clip": {
+      "main": [
+        [
+          {
+            "node": "Wait For Normalization",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Normalized Clips": {
+      "main": [
+        [
+          {
+            "node": "Evaluate Normalization",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Collect Normalized Clips": {
+      "main": [
+        [
+          {
+            "node": "Merge Existing Videos",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Video Merge": {
+      "main": [
+        [
+          {
+            "node": "Evaluate Video Merge",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Add Existing Audio": {
+      "main": [
+        [
+          {
+            "node": "Wait For Final Render",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Final Render": {
+      "main": [
+        [
+          {
+            "node": "Evaluate Final Render",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save Final Video": {
+      "main": [
+        [
+          {
+            "node": "Download Validated Video1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Duration": {
+      "main": [
+        [
+          {
+            "node": "Duration OK?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Trim Final Video": {
+      "main": [
+        [
+          {
+            "node": "Wait For Adjustment",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Evaluate Adjustment": {
+      "main": [
+        [
+          {
+            "node": "Adjustment Complete?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait For Adjustment": {
+      "main": [
+        [
+          {
+            "node": "Check Adjustment Status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait For Normalization": {
+      "main": [
+        [
+          {
+            "node": "Check Normalized Clips",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Evaluate Normalization": {
+      "main": [
+        [
+          {
+            "node": "Normalization Ready?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalization Ready?": {
+      "main": [
+        [
+          {
+            "node": "Collect Normalized Clips",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Wait For Normalization",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait For Video Merge": {
+      "main": [
+        [
+          {
+            "node": "Check Video Merge",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Evaluate Video Merge": {
+      "main": [
+        [
+          {
+            "node": "Video Merge Ready?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Video Merge Ready?": {
+      "main": [
+        [
+          {
+            "node": "Add Existing Audio",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Wait For Video Merge",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait For Final Render": {
+      "main": [
+        [
+          {
+            "node": "Check Final Render",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Evaluate Final Render": {
+      "main": [
+        [
+          {
+            "node": "Final Render Ready?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Final Render Ready?": {
+      "main": [
+        [
+          {
+            "node": "Download Final MP4",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Wait For Final Render",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Adjustment Complete?": {
+      "main": [
+        [
+          {
+            "node": "Download Adjusted MP4",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Wait For Adjustment",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download Adjusted MP4": {
+      "main": [
+        [
+          {
+            "node": "Verify Adjusted Duration",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Verify Adjusted Duration": {
+      "main": [
+        [
+          {
+            "node": "Upload a video",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Duration OK?": {
+      "main": [
+        [
+          {
+            "node": "Download Validated Video",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Trim Final Video",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download Validated Video": {
+      "main": [
+        [
+          {
+            "node": "Upload a video",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download Validated Video1": {
+      "main": [
+        [
+          {
+            "node": "Check Duration",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Adjustment Status": {
+      "main": [
+        [
+          {
+            "node": "Evaluate Adjustment",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Prepare Video Job",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Video Job": {
+      "main": [
+        [
+          {
+            "node": "Check Kling Status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Kling Status": {
+      "main": [
+        [
+          {
+            "node": "Evaluate Kling Status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Evaluate Kling Status": {
+      "main": [
+        [
+          {
+            "node": "All Kling Videos Ready?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "All Kling Videos Ready?": {
+      "main": [
+        [
+          {
+            "node": "Prepare Clips for Backup",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Wait For Kling",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait For Kling": {
+      "main": [
+        [
+          {
+            "node": "Check Kling Status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Clips for Backup": {
+      "main": [
+        [
+          {
+            "node": "Download Kling Clip",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download Kling Clip": {
+      "main": [
+        [
+          {
+            "node": "Save Kling Clip",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save Kling Clip": {
+      "main": [
+        [
+          {
+            "node": "Collect Backed Up Clips",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Collect Backed Up Clips": {
+      "main": [
+        [
+          {
+            "node": "Split Existing Clips",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Upload a video": {
+      "main": [
+        [
+          {
+            "node": "Request Video Approval",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Request Video Approval": {
+      "main": [
+        [
+          {
+            "node": "Approved for Public?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Approved for Public?": {
+      "main": [
+        [
+          {
+            "node": "Publish Approved Video",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": true
+  },
+  "versionId": "f4700e4d-9433-4f47-aa51-b5f4730e30cf",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "<REDACTED>"
+  },
+  "nodeGroups": [],
+  "id": "tmyq7BrkptBpD1Ww",
+  "tags": []
+}
