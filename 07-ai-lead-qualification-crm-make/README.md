@@ -43,4 +43,6 @@ The error route depends on Google Sheets and Gmail working. Failed AI analysis i
 - `screenshots/08-manual-review-email.png`: the manual review request email.
 - `screenshots/09-error-handling-test-success.png`: the error-handling test scenario.
 
+Blueprint: `blueprint/module-7-ai-lead-qualification-crm.blueprint.json` (sanitized: Make connection IDs, form and sheet IDs removed). Import it in Make and re-select your own connections.
+
 Redacted: browser URL bars (Make org and scenario IDs, Google Sheet IDs), and the email addresses in the sheet and mail screenshots.
