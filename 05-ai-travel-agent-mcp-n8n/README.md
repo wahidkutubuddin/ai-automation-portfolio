@@ -51,7 +51,8 @@ Hotel results are suggestions, not confirmed prices or availability. The assista
 - `workflows/tools/3-tool-search-travel-places.json`
 - `workflows/tools/4-tool-get-weather-forecast.json`
 - `workflows/tools/5-tool-resolve-destination.json`
-- `bonus/ai-travel-assistant-web-app.json`: the web version of the assistant (bonus). The same agent logic, triggered by a webhook ("Receive Web Travel Request") instead of Telegram.
+- `bonus/README.md`: full bonus write-up (AI Agent Tara, bilingual web app, demo script, limitations).
+- `bonus/ai-travel-assistant-web-app.json`: the web version of the assistant, triggered by a webhook ("Receive Web Travel Request") instead of Telegram.
 
 All exports are sanitized: instance IDs, webhook IDs, and credential values are removed. Re-select the credentials after import (Telegram, Google Gemini, Google Places API key header, and Simple Memory where needed).
 
