@@ -1,21 +1,56 @@
 # Automate Lead Follow-Up with Claude Connectors + a Custom Skill
 
-Claude reads a real-estate lead sheet through the Google Drive connector, and a custom skill triages the leads.
+Claude reads a real-estate lead workbook through the Google Drive connector, and a custom skill called `lead-triage` ranks each new lead and drafts follow-ups for the High-priority ones. The skill does not send anything and does not change the sheet.
 
 ## What was built
 
-- **Google Drive connector in Claude**, so Claude can read the Module 8 lead sheet directly.
-- **Custom skill "Lead Triage"**, which triages real-estate leads from that sheet when asked to "triage today's leads".
+- **Google Drive connector in Claude**, which reads the Leads and Inventory tabs of the workbook.
+- **Custom skill `lead-triage`**, created manually in Claude's plugin editor. It runs when the user says "triage today's leads".
+
+## How it works
+
+1. The skill reads Status = New rows from the Leads tab, so older unprocessed rows are included. Contacted rows are skipped.
+2. A lead is **complete** when it has a name, contact, source, budget, area, and property type. An invalid budget counts as incomplete.
+3. A **match** needs an available listing in the same area and property type with an asking price at or below the lead's budget.
+4. Each lead gets a priority:
+
+| Priority | Rule | Suggested action |
+|---|---|---|
+| High | Complete lead, budget match, referral or hot listing inquiry | Offer a call or viewing |
+| Medium | Complete lead, budget match, cold lead or advertisement | Confirm purchase timing or preferences |
+| Low | Incomplete, no budget match, or unrecognized source | Request missing details, clarify budget, or verify the source |
+
+5. Results are sorted High, then Medium, then Low. Each High lead gets a draft SMS. The drafts are not sent.
+
+## Test results (26 November 2026, fictional data)
+
+The test workbook had seven leads and five listings. The connector check returned six leads created that day and all five listings. The triage run processed six New leads and skipped L07, which was Contacted.
+
+| Lead | Result | Reason |
+|---|---|---|
+| L01 | High | Referral; P01 available at exactly the budget |
+| L02 | High | Hot listing inquiry; P02 within budget |
+| L03 | Medium | Advertisement; P03 within budget |
+| L04 | Medium | Cold lead; P03 matches budget exactly, with no headroom |
+| L05 | Low | P04 sold; the only available Mirpur listing (P05) is over budget |
+| L06 | Low | Budget matches, but the contact field is missing |
+
+## Limitations (from the report's reflection)
+
+- The same High priority is given to a lead who can pay the exact asking price and to one with room in their budget. Showing the budget difference beside each match would separate these cases without changing the tiers.
+- The fallback for unrecognized sources (route to Low for verification) was not exercised in the test.
 
 ## Evidence
 
-Screenshots (on Google Drive, to be added here after review):
-- Connecting Google Drive in Claude
-- Claude reading the Google Sheet
-- Creating the Lead Triage skill
-- Leads sheet and inventory check
-- Triage result
+On Google Drive (Module 8 folder). Screenshots will be added here after review:
+- `Connect Google Drive in Claude.png`
+- `Lead Triage Skill Created.png` and `Lead triage Skill Enabled.png`
+- `Claude can read google sheet.png`
+- `Leads.png` and `Inventory_lead triage.png`
+- `End to End Test of Skill.png`
+- Test recording: `Module_8_Real_Estate_Lead_Triage_End_to_End_Test.mov`
+- Assignment report: `Module_8_Report_Real_Estate_Lead_Triage.pdf`
 
-## Status
+## Files
 
-The skill's instructions and the exported skill file are not yet in this repo. Add them after checking them for personal data.
+- The `lead-triage` skill file (`SKILL.md`): not yet in this repo. Add it after checking it for personal data.
